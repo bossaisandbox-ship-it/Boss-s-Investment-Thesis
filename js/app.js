@@ -7,6 +7,16 @@ import { SIZING_INPUTS, BOTTLENECK_INPUTS } from "../data/model.js";
 import { esc, t, idsIn, resetCiteCounter, callBadge, SOURCE_BY_ID } from "./util.js";
 import { renderCalculator, renderStress, renderBottleneck, scenarioTable, sensitivityTable, evalExampleHtml } from "./tools.js";
 import { renderWorkflow, renderLandscape, overlapMatrix } from "./explorers.js";
+import { renderStack3D, stop as stopStack } from "./stack3d.js";
+
+const TOOLS = [
+  { href: "#/", label: "3D stack and action trace", d: "Rotate the eight layers; trace Case A or B to see which layer stops a bad payment." },
+  { href: "#/workflow", label: "Workflow explorer", d: "Two failure cases, eight steps: what goes wrong, which control acts, who owns it." },
+  { href: "#/layers", label: "Filterable landscape", d: "Filter 20 companies by job, buyer, deployment point and type; open the evidence." },
+  { href: "#/model", label: "Market-sizing calculator", d: "Bear, base and bull presets; every formula shown with your numbers." },
+  { href: "#/model", label: "Thesis stress test", d: "Move bundling, adoption and price; watch the call change by written rules." },
+  { href: "#/model", label: "Where does the bottleneck move?", d: "Volume, exceptions, review time and capacity, today and at 10×." }
+];
 
 const PAGES = [
   { id: "", label: "Overview", title: "Overview" },
@@ -72,6 +82,11 @@ function home() {
       <p class="ev-gap">${t(HOME.assumption, p)}</p>
     </div>
   </section>
+  <section aria-labelledby="s3d-h">
+    <h2 id="s3d-h">Explore the stack: where does an agent's action get stopped?</h2>
+    <p>Eight layers sit between an agent's proposal and the auditor's question. Drag to rotate, select a layer to read it, or trace a hypothetical bad supplier-bank change through the stack.</p>
+    <div id="stack3d-mount"></div>
+  </section>
   <section class="call-box" aria-labelledby="call-h">
     <h2 id="call-h">The investment call</h2>
     <p>${t(HOME.call, p)}</p>
@@ -79,6 +94,10 @@ function home() {
       <thead><tr><th scope="col">Segment</th><th scope="col">Call</th><th scope="col">Why, in one line</th></tr></thead>
       <tbody>${MEMO.segments.map((s) => `<tr><th scope="row">${esc(s.seg)}</th><td>${callBadge(s.call)}</td><td>${t(s.why, p)}</td></tr>`).join("")}</tbody>
     </table></div>
+  </section>
+  <section aria-labelledby="tools-h">
+    <h2 id="tools-h">Interactive tools</h2>
+    <ol class="tools-index">${TOOLS.map((x, i) => `<li><a href="${x.href}" ${x.href === "#/" ? 'data-scroll="stack3d-mount"' : ""}><span class="ti-n">${i + 1}</span><span><strong>${esc(x.label)}</strong><span class="ti-d">${esc(x.d)}</span></span></a></li>`).join("")}</ol>
   </section>
   <section aria-labelledby="go-h">
     <h2 id="go-h">Go directly to</h2>
@@ -155,7 +174,8 @@ function layers() {
   ${header("Market map", "Tech layers and landscape", "An agent's action passes through up to eight layers, from the system that executes it to the auditor who later asks why it was allowed. Each layer answers one question. The map below shows who holds each layer today and how fast it is being bundled.")}
   <section aria-labelledby="stack-h">
     <h2 id="stack-h">The agent-action stack</h2>
-    <p class="small">Top: closest to the auditor. Bottom: where execution happens. Select a layer for detail.</p>
+    <div id="stack3d-mount"></div>
+    <p class="small">The same stack as a list. Top: closest to the auditor. Bottom: where execution happens. Select a layer for detail.</p>
     <div class="stack">
       ${ordered.map((l) => `
       <div class="layer layer-${l.stage} ${l.call === "Actively source" ? "is-target" : ""}">
@@ -207,7 +227,7 @@ function opportunities() {
     ${LAYERS.map((l) => `<a role="listitem" href="#/opportunities" class="opp-chip" data-layer="${l.id}"><span>${l.id} ${esc(l.short)}</span>${callBadge(l.call)}</a>`).join("")}
   </div>
   ${LAYERS.map((l) => `
-  <section class="opp ${l.call === "Actively source" ? "is-target" : ""}" id="opp-${l.id}" aria-labelledby="oh-${l.id}">
+  <section class="opp ${l.call === "Actively source" ? "is-target" : ""}" id="opp-${l.id}" tabindex="-1" aria-labelledby="oh-${l.id}">
     <div class="opp-head"><h2 id="oh-${l.id}">${l.id}. ${esc(l.name)}</h2>${callBadge(l.call)}</div>
     <p class="opp-thesis judgment">${t(l.opportunity.thesis, p)}</p>
     ${l.callNote ? `<p class="small">${esc(l.callNote)}</p>` : ""}
@@ -396,6 +416,12 @@ let sessionScroll = null;
 let firstRender = true;
 
 function mountTools(id, param) {
+  stopStack();
+  const s3 = document.getElementById("stack3d-mount");
+  if (s3) renderStack3D(s3, id || "home");
+  main.querySelectorAll("[data-scroll]").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault(); const el = document.getElementById(a.dataset.scroll); if (el) { el.scrollIntoView({ block: "start" }); el.querySelector("button")?.focus({ preventScroll: true }); }
+  }));
   if (id === "layers") {
     renderLandscape(document.getElementById("landscape-mount"));
     main.querySelectorAll(".layer-btn").forEach((b) => b.addEventListener("click", () => {
@@ -442,5 +468,9 @@ menuBtn.addEventListener("click", () => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && navEl.classList.contains("open")) { closeMenu(); menuBtn.focus(); } });
 
+window.addEventListener("goto-opportunity", (e) => {
+  sessionScroll = `opp-${e.detail}`;
+  if (location.hash === "#/opportunities") route(); else location.hash = "#/opportunities";
+});
 window.addEventListener("hashchange", route);
 route();

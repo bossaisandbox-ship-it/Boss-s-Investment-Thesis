@@ -10,7 +10,7 @@ All navigation is hash-based (`#/memo`, `#/layers`, `#/sources/S07`), so links w
 
 | Route | Content |
 |---|---|
-| `#/` | Overview: abundance, scarcity, who captures value, strongest evidence, largest unresolved assumption, the call |
+| `#/` | Overview: abundance, scarcity, who captures value, strongest evidence, largest unresolved assumption, interactive 3D stack with action trace, the call, index of interactive tools |
 | `#/memo` | One-page IC memo (prints to one page plus a reference page) |
 | `#/lens` | Abundance and scarcity: four candidate scarcities tested |
 | `#/layers` | Eight-layer tech stack, who holds each layer, filterable landscape |
@@ -32,9 +32,11 @@ All navigation is hash-based (`#/memo`, `#/layers`, `#/sources/S07`), so links w
 | `data/layers.js` | The eight layers and the opportunity text for each |
 | `data/landscape.js` | Companies, with documented capability, vendor claim and verified adoption kept separate |
 | `data/workflow.js` | Worked-example steps and the two failure cases |
+| `data/trace.js` | Layer-by-layer trace of Case A and Case B for the 3D stack |
 | `data/model.js` | Calculator inputs, presets, venture math, stress levers, decision rules, bottleneck defaults |
 | `js/math.js` | Pure calculation functions (no DOM) |
 | `js/app.js`, `js/tools.js`, `js/explorers.js`, `js/util.js` | Router, page rendering and interactive tools |
+| `js/stack3d.js` | 3D stack built with CSS 3D transforms (no libraries): drag or button rotation, layer selection, action trace |
 | `css/site.css` | Styles, including the print layout for the memo |
 
 ## Preview locally
