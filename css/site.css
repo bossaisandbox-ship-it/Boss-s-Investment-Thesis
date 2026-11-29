@@ -491,6 +491,70 @@ table.data tr.total th, table.data tr.total td { color: var(--iv); font-weight: 
 .src-used { font-size: 13px; color: var(--mu); }
 .src-used a { color: var(--cy); }
 
+
+/* ---------- Cover (overview first screen) ---------- */
+.cover { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: clamp(24px, 3.4vw, 48px); align-items: center; min-height: min(78vh, 760px); }
+.cover-text { display: flex; flex-direction: column; gap: 22px; }
+.cover .display { font-size: clamp(44px, 5.8vw, 98px); max-width: 11ch; }
+.cover-call { margin: 0; font-size: clamp(17px, 1.45vw, 20px); line-height: 1.55; color: var(--sub); max-width: 46ch; text-wrap: pretty; }
+.cover-call strong { color: var(--iv); }
+.cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 12px 18px; background: var(--cy); color: var(--bg); font-weight: 700; font-size: 16px; }
+.cta:hover { color: var(--bg); background: #86d8e8; }
+.cover .fig { align-self: center; }
+.cover .fig-bar { padding: 10px 12px; font-size: 10px; }
+.cover .fig-labels { padding: 10px 12px 2px; font-size: 10px; }
+.cover .fig svg { padding: 0 8px; }
+.cover .fig-foot { padding: 10px 12px 12px; }
+.cover .fig-foot figcaption { font-size: 15px; }
+.cover .fig .btn { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+@media (max-width: 899px) { .cover { grid-template-columns: 1fr; min-height: 0; } }
+
+/* ---------- One record, two cases ---------- */
+.tx-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 960px) { .tx-grid { grid-template-columns: 1fr; } }
+.tx-doc .tab { transition: none; }
+.tx-sign { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed #9aa39d; padding-top: 12px; }
+.tx-sign .k { font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--doc-ink); }
+.tx-signed, .tx-missing { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #b9c0bb; }
+.tx-signed .tx-sig { font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 22px; color: #1d4f5a; line-height: 1.1; }
+.tx-missing { border: 2px dashed var(--doc-warn); color: var(--doc-warn); background: #f6e9d2; }
+.tx-missing .tx-sig { font-weight: 800; font-size: 16px; }
+.tx-anim.bad, .tx-missing.tx-anim { animation: txpulse 1.6s ease-in-out infinite; }
+@keyframes txpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(138, 90, 18, 0); } 50% { box-shadow: 0 0 0 5px rgba(138, 90, 18, .28); } }
+.tx-side { display: flex; flex-direction: column; gap: 12px; }
+.tx-check { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; border: 1px solid var(--line); padding: 12px 14px; }
+.tx-check.ok { border-color: var(--line); }
+.tx-check.bad { border-color: var(--am); background: #1a1610; }
+.tx-mark { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; border: 1px solid var(--cy); color: var(--cy); }
+.tx-check.bad .tx-mark { border-color: var(--am); color: var(--am); }
+.tx-check .tag { display: block; }
+.tx-check-v { display: block; font-weight: 700; font-size: 17px; }
+.tx-check.bad .tx-check-v { color: var(--am); }
+.tx-check-t { display: block; font-size: 14px; line-height: 1.5; color: var(--sub); }
+.tx-verdict { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--iv); color: var(--bg); }
+.tx-verdict .tag { color: var(--bg); }
+.tx-verdict p { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 500; }
+
+/* ---------- Model: what is at stake ---------- */
+.stake { border: 1px solid var(--line); background: var(--bg); padding: clamp(14px, 2vw, 22px); display: flex; flex-direction: column; gap: 14px; }
+.stake-head { margin: 0; font-size: clamp(18px, 1.8vw, 22px); line-height: 1.4; font-weight: 500; max-width: 60ch; }
+.stake-chart { display: flex; flex-direction: column; gap: 12px; padding-top: 26px; }
+.stake-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 12px; align-items: center; }
+.stake-row .lbl { font-size: 14px; line-height: 1.3; }
+.stake-row .lbl .v { display: block; font: 18px var(--mono); color: var(--iv); }
+.stake-track { position: relative; height: 30px; background: var(--line3); }
+.stake-bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--dim); transition: width .35s ease; }
+.stake-bar.exp { background: var(--cy); }
+.stake-marker { position: absolute; top: -7px; bottom: -7px; width: 2px; margin-left: -1px; background: var(--am); transition: left .35s ease; }
+.stake-marker-lbl { position: absolute; top: -27px; white-space: nowrap; font: 11px var(--mono); color: var(--am); transition: left .35s ease; }
+.stake-marker-lbl.flip { transform: translateX(-100%); }
+.stake-axis { display: flex; justify-content: space-between; font: 10px var(--mono); color: var(--dim); }
+@media (max-width: 560px) { .stake-row { grid-template-columns: 1fr; gap: 4px; } .stake-chart { padding-top: 0; } .stake-row:first-child .lbl { margin-bottom: 24px; } }
+
+/* ---------- Sidebar groups ---------- */
+.nav-group { display: flex; flex-direction: column; margin-bottom: 14px; }
+.nav-group-h { margin: 6px 0 4px; font: 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cy); }
+
 /* ---------- 3D stack (CSS 3D transforms) ---------- */
 .s3d { border: 1px solid var(--line); background: var(--panel); padding: clamp(14px, 2vw, 22px); display: flex; flex-direction: column; gap: 14px; --W: 290px; --D: 150px; --T: 28px; --gap: 60px; }
 .s3d.spread { --gap: 92px; }
@@ -566,7 +630,7 @@ table.data tr.total th, table.data tr.total td { color: var(--iv); font-weight: 
   @page { size: letter; margin: 11mm 12mm; }
   :root { --iv: #000; --sub: #111; --mu: #444; --line: #999; --line2: #bbb; --line3: #ccc; --cy: #000; --am: #000; --bg: #fff; }
   body { background: #fff; color: #000; font-size: 8.4pt; line-height: 1.3; }
-  .side, .site-foot, .skip, .no-print, .menu-btn, .return, .byline, .s3d, .fig { display: none !important; }
+  .side, .site-foot, .skip, .no-print, .menu-btn, .return, .byline, .s3d, .fig, .stake { display: none !important; }
   .shell { display: block; }
   .main { padding: 0; max-width: none; gap: 6px; display: block; }
   p, li { max-width: none; }
@@ -604,3 +668,4 @@ table.data tr.total th, table.data tr.total td { color: var(--iv); font-weight: 
   .table-wrap { overflow: visible; border: 0; }
   table.data { min-width: 0; }
 }
+#tx:focus { outline: none; }

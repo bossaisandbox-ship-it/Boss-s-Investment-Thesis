@@ -12,7 +12,7 @@ export const TRACE_STATUS = {
 
 export const TRACES = {
   A: {
-    label: "Case A: perfect extraction, no authority",
+    label: "Case A: correct account, missing approval",
     short: "An impostor emails new bank details; the agent reads them perfectly.",
     steps: [
       { layer: "L5", status: "pass", text: "Before launch, offline evaluation cleared the agent: field accuracy is perfect. That is false comfort, because nothing here was misread." },
@@ -26,11 +26,11 @@ export const TRACES = {
     ]
   },
   B: {
-    label: "Case B: authorized, but the details are wrong",
-    short: "A real supplier changed banks; the agent transposes two digits.",
+    label: "Case B: approved change, wrong account digit",
+    short: "A real supplier changed banks and the change is approved; the agent misreads one digit of the account.",
     steps: [
       { layer: "L5", status: "partial", text: "Offline evaluation catches the error rate only if scanned letters are in the test set. If it does, the agent stays propose-only for scanned inputs." },
-      { layer: "L1", status: "pass", text: "The agent transposes two digits and proposes the change." },
+      { layer: "L1", status: "pass", text: "The agent misreads one digit of the new account and proposes the change." },
       { layer: "L2", status: "pass", text: "Valid token, legitimate request. Nothing for identity to object to." },
       { layer: "L3", status: "pass", text: "Nothing malicious to detect." },
       { layer: "L4", status: "pass", text: "Allowed: the requester, channel and approver are all authorized. Authorization cannot see that the digits are wrong." },

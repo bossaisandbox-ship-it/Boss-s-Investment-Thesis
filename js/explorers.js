@@ -16,8 +16,8 @@ const DOC = {
   },
   wrongDetails: {
     chan: "✓ Known channel, genuine request", chanWarn: false, srcLabel: "Account in letter",
-    src: "306447", ext: "304647", note: "✕ Two digits transposed from the scanned letter", noteWarn: true,
-    auth: "✓ Verified request", authBad: false, acc: "4 of 6 digits",
+    src: "306447", ext: "306487", note: "✕ One digit misread from the scanned letter", noteWarn: true,
+    auth: "✓ Verified request", authBad: false, acc: "5 of 6 digits",
     stop: "Payee verification on the exact account (step 4)"
   }
 };
@@ -49,7 +49,7 @@ function docCard(key) {
 export function renderWorkflow(root) {
   const page = "workflow";
   const c = CASES[wf.caseKey];
-  const tabLabel = { noAuthority: "Case A · Perfect extraction, no authority", wrongDetails: "Case B · Authorized, wrong details" };
+  const tabLabel = { noAuthority: "Case A · Correct account, missing approval", wrongDetails: "Case B · Approved change, wrong account digit" };
   root.innerHTML = `
   <section class="sec" aria-label="Workflow explorer" id="wf">
     <div class="tabs" role="radiogroup" aria-label="Failure case">

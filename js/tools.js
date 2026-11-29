@@ -40,6 +40,7 @@ export function renderCalculator(root) {
   const page = "model";
   root.innerHTML = `
   <div class="tool" id="calc">
+    <div class="stake" id="stake" aria-live="polite"></div>
     <div class="tool-head">
       <h3 id="calc-title">Market-sizing calculator: AP supplier-change beachhead, US</h3>
     </div>
@@ -96,6 +97,7 @@ export function renderCalculator(root) {
       <p class="small">Adjacent workflows are counted only as ACV inside the same accounts, discounted for shared budget. No second market is added, so customers are never counted twice.</p>`;
     root.querySelector("#vc-out").innerHTML = `<p class="formula-line">Required ARR = fund × target ÷ (entry ownership × (1 − dilution)) ÷ exit multiple = ${money(state.venture.fund)} × ${state.venture.target} ÷ (${state.venture.entryOwn}% × (1 − ${state.venture.dilution}%)) ÷ ${state.venture.multiple}× = <strong>${money(v.arrNeeded)}</strong>. Ownership at exit: ${pctStr(v.exitOwn, 1)}; exit value needed: ${money(v.exitValueNeeded)}.</p>`;
     root.querySelectorAll(".preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === state.preset)));
+    root.querySelector("#stake").innerHTML = stakeChart(r, v, s);
   };
 
   bindFields(root, "sz", SIZING_INPUTS, state.sizing, () => { state.preset = "custom"; update(); });
@@ -109,6 +111,28 @@ export function renderCalculator(root) {
     renderCalculator(root); root.querySelector("#calc-reset").focus();
   });
   update();
+}
+
+// Common-scale chart: beachhead revenue, revenue with expansion, and the ARR needed to return the fund.
+function stakeChart(r, v, s) {
+  const req = v.arrNeeded, fund = state.venture.fund;
+  const finite = isFinite(req) && req > 0;
+  const max = Math.max(finite ? req : 0, r.obtainableArr, r.beachheadOnlyArr, 1) * 1.08;
+  const P = (x) => `${Math.max(0, Math.min(100, (x / max) * 100))}%`;
+  const pos = finite ? (req / max) * 100 : 0;
+  const marker = (lbl) => finite ? `<span class="stake-marker" style="left:${pos}%" aria-hidden="true"></span>${lbl ? `<span class="stake-marker-lbl ${pos > 55 ? "flip" : ""}" style="left:${pos}%">Return the fund: ${money(req)}</span>` : ""}` : "";
+  const head = s.workflows > 0
+    ? `The beachhead alone reaches <strong>${money(r.beachheadOnlyArr)}</strong> of obtainable revenue by ${s.horizon}. Selling ${s.workflows} more money-moving workflow${s.workflows === 1 ? "" : "s"} into the same accounts takes it to <strong>${money(r.obtainableArr)}</strong>`
+    : `With no expansion workflows, obtainable revenue by ${s.horizon} is <strong>${money(r.obtainableArr)}</strong>`;
+  const tail = finite ? `, which is ${pctStr(r.obtainableArr / req)} of the <strong>${money(req)}</strong> one seed deal needs to return a ${money(fund)} fund.` : ".";
+  return `<span class="tag cy">What is at stake</span>
+    <p class="stake-head">${head}${tail}</p>
+    <div class="stake-chart" role="img" aria-label="Beachhead only ${money(r.beachheadOnlyArr)}; with expansion ${money(r.obtainableArr)}${finite ? `; ARR needed to return the fund ${money(req)}` : ""}">
+      <div class="stake-row"><span class="lbl">Beachhead only<span class="v">${money(r.beachheadOnlyArr)}</span></span><span class="stake-track"><span class="stake-bar" style="width:${P(r.beachheadOnlyArr)}"></span>${marker(true)}</span></div>
+      <div class="stake-row"><span class="lbl">With expansion<span class="v">${money(r.obtainableArr)}</span></span><span class="stake-track"><span class="stake-bar exp" style="width:${P(r.obtainableArr)}"></span>${marker(false)}</span></div>
+      <div class="stake-row"><span></span><span class="stake-axis" aria-hidden="true"><span>$0</span><span>${money(max)}</span></span></div>
+    </div>
+    <p class="small">Common scale. Obtainable annual revenue for one startup in the horizon year. The assumptions that drive both bars are directly below.</p>`;
 }
 
 export function scenarioTable() {

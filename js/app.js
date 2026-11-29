@@ -9,9 +9,11 @@ import { renderCalculator, renderStress, renderBottleneck, scenarioTable, sensit
 import { renderWorkflow, renderLandscape, overlapMatrix } from "./explorers.js";
 import { renderStack3D, stop as stopStack } from "./stack3d.js";
 import { mountFig, stopFig } from "./fig1.js";
+import { renderRecord } from "./record.js";
 
 const TOOLS = [
-  { href: "#/", scroll: "stack3d-mount", label: "3D stack and action trace", d: "Rotate the eight layers; trace Case A or B to see which layer stops a bad payment." },
+  { href: "#/", scroll: "tx", label: "One record, two cases", d: "Missing approval versus wrong digit: the difference between security and evaluation in two clicks." },
+  { href: "#/layers", label: "3D stack and action trace", d: "Rotate the eight layers; trace each case to see which layer stops a bad payment." },
   { href: "#/workflow", label: "Workflow explorer", d: "Two failure cases, eight steps: what goes wrong, which control acts, who owns it." },
   { href: "#/layers", label: "Filterable landscape", d: "Filter 20 companies by job, buyer, deployment point and type; open the evidence." },
   { href: "#/model", label: "Market-sizing calculator", d: "Bear, base and bull presets; every formula shown with your numbers." },
@@ -19,27 +21,30 @@ const TOOLS = [
   { href: "#/model", label: "Where does the bottleneck move?", d: "Volume, exceptions, review time and capacity, today and at 10×." }
 ];
 
+// Reading order. Groups appear as headings in the sidebar.
+const GROUPS = ["The thesis", "How it works", "Economics & diligence"];
 const PAGES = [
-  { id: "", label: "Overview", title: "Overview" },
-  { id: "memo", label: "IC memo", title: "IC memo" },
-  { id: "lens", label: "Lens", title: "Abundance and scarcity" },
-  { id: "layers", label: "Layers", title: "Tech layers and landscape" },
-  { id: "opportunities", label: "Opportunities", title: "Opportunity by layer" },
-  { id: "workflow", label: "Workflow", title: "Worked example" },
-  { id: "evaluation", label: "Evaluation", title: "AI evaluation in depth" },
-  { id: "money", label: "Money", title: "Follow the money" },
-  { id: "model", label: "Model", title: "Market model and stress test" },
-  { id: "durability", label: "Durability", title: "Durability and predictions" },
-  { id: "diligence", label: "Diligence", title: "30-day diligence plan" },
-  { id: "sources", label: "Sources", title: "Sources and evidence gaps" }
+  { id: "", label: "Overview", title: "Overview", group: 0 },
+  { id: "memo", label: "IC memo", title: "IC memo", group: 0 },
+  { id: "lens", label: "Abundance & scarcity", title: "Abundance and scarcity", group: 0 },
+  { id: "workflow", label: "Workflow", title: "Worked example", group: 1 },
+  { id: "layers", label: "Tech layers", title: "Tech layers and landscape", group: 1 },
+  { id: "opportunities", label: "Opportunities", title: "Opportunity by layer", group: 1 },
+  { id: "evaluation", label: "Evaluation", title: "AI evaluation in depth", group: 1 },
+  { id: "buyer", label: "Buyer & budget", title: "Buyer and budget", group: 2 },
+  { id: "model", label: "Market model", title: "Market model and stress test", group: 2 },
+  { id: "durability", label: "Durability", title: "Durability and predictions", group: 2 },
+  { id: "diligence", label: "Diligence plan", title: "30-day diligence plan", group: 2 },
+  { id: "sources", label: "Sources", title: "Sources and evidence gaps", group: 2 }
 ];
+const ALIASES = { money: "buyer" };
 
 // Which pages cite which sources (for "cited in" links on the sources page).
 const CITED_IN = (() => {
   const map = {};
   const reg = {
     "": HOME, memo: MEMO, lens: LENS, layers: [LAYERS.map(({ opportunity, ...rest }) => rest), COMPANIES], opportunities: LAYERS.map((l) => l.opportunity),
-    workflow: [CASES, GENERALIZATION], evaluation: EVALUATION, money: MONEY, model: [SIZING_INPUTS, BOTTLENECK_INPUTS],
+    workflow: [CASES, GENERALIZATION], evaluation: EVALUATION, buyer: MONEY, model: [SIZING_INPUTS, BOTTLENECK_INPUTS],
     durability: DURABILITY, diligence: DILIGENCE, sources: EVIDENCE_GAPS
   };
   Object.entries(reg).forEach(([page, obj]) => idsIn(obj).forEach((id) => { (map[id] ||= new Set()).add(page); }));
@@ -51,8 +56,9 @@ let returnTo = null;
 const pad = (i) => String(i).padStart(2, "0");
 
 function nav(current) {
-  document.getElementById("nav-list").innerHTML = PAGES.map((p, i) =>
-    `<li><a href="#/${p.id}" ${p.id === current ? 'aria-current="page"' : ""}><span class="n">${pad(i)}</span>${esc(p.label)}</a></li>`).join("");
+  document.getElementById("nav-list").innerHTML = GROUPS.map((g, gi) => `<li class="nav-group"><p class="nav-group-h" id="ng-${gi}">${esc(g)}</p><ul aria-labelledby="ng-${gi}">${
+    PAGES.map((p, i) => ({ p, i })).filter(({ p }) => p.group === gi).map(({ p, i }) =>
+      `<li><a href="#/${p.id}" ${p.id === current ? 'aria-current="page"' : ""}><span class="n">${pad(i)}</span>${esc(p.label)}</a></li>`).join("")}</ul></li>`).join("");
 }
 
 function footer(id) {
@@ -82,13 +88,17 @@ function home() {
   const p = "";
   const headline = esc(HOME.headline).replace(/scarce input\.$/, "<em>scarce input.</em>");
   return `
-  <section class="hero" aria-labelledby="ph">
-    <p class="eyebrow">${esc(HOME.eyebrow)}</p>
-    <h1 id="ph" class="display" tabindex="-1">${headline}</h1>
+  <section class="cover" aria-labelledby="ph">
+    <div class="cover-text">
+      <p class="eyebrow">${esc(HOME.eyebrow)}</p>
+      <h1 id="ph" class="display" tabindex="-1">${headline}</h1>
+      <p class="cover-call">${HOME.callShort}</p>
+      <a class="cta" href="#/" data-scroll="tx">Follow a supplier bank change <span aria-hidden="true">→</span></a>
+    </div>
     <figure class="fig" id="fig1" aria-labelledby="fig-cap">
       <div class="fig-bar"><span>Fig. 1 · Illustration, not data</span>
-        <span class="stats"><span>Volume <span class="v-cy" data-vol>1×</span></span><span>Reviewers <span class="v-iv">fixed</span></span><span>Waiting <span class="v-am" data-wait>0</span></span><span>Cleared <span class="v-iv" data-clr>0</span></span></span></div>
-      <div class="fig-labels" aria-hidden="true"><span>● Proposed actions</span><span>Review capacity</span><span>✓ Cleared</span></div>
+        <span class="stats"><span>Volume <span class="v-cy" data-vol>1×</span></span><span>Waiting <span class="v-am" data-wait>0</span></span><span>Cleared <span class="v-iv" data-clr>0</span></span></span></div>
+      <div class="fig-labels" aria-hidden="true"><span>● Proposed actions</span><span>Review</span><span>✓ Cleared</span></div>
       <svg viewBox="0 0 600 200" role="img" aria-label="Illustration: proposed actions arrive at a review gate that clears at a fixed rate while arrivals accelerate.">
         <line x1="0" y1="190" x2="600" y2="190" stroke="#2a3532"></line>
         <rect x="270" y="24" width="4" height="150" fill="#e6ebe3"></rect>
@@ -98,6 +108,11 @@ function home() {
       <div class="fig-foot"><figcaption id="fig-cap">Decisions get cheaper. Verification becomes the constraint.</figcaption>
         <div class="preset-row"><button type="button" class="btn btn-dbl" aria-pressed="false">Double the volume</button><button type="button" class="btn btn-replay">↻ Replay</button></div></div>
     </figure>
+  </section>
+  <section class="sec" id="tx" aria-labelledby="tx-h" tabindex="-1">
+    <div class="sec-head"><h2 id="tx-h">Follow a supplier bank change</h2><span class="aside-note">One fictional record · two ways it goes wrong</span></div>
+    <p>An AP agent proposes changing a supplier's bank account before the next payment run. Switch between the two cases. The first is a security problem; the second is an evaluation problem.</p>
+    <div id="record-mount"></div>
   </section>
   <section class="tiles" aria-label="Abundance and scarcity">
     <div><span class="tag cy">Defining abundance →</span><p>${t(HOME.abundance.replace(/^Proposed actions\./, "<strong>Proposed actions.</strong>"), p)}</p></div>
@@ -113,11 +128,6 @@ function home() {
     <p>${t(HOME.call, p)}</p>
     ${callTiles(p)}
   </section>
-  <section class="sec" aria-labelledby="s3d-h">
-    <div class="sec-head"><h2 id="s3d-h">Explore the stack: where does an agent's action get stopped?</h2><a class="link-mono" href="#/layers">All layers →</a></div>
-    <p>Eight layers sit between an agent's proposal and the auditor's question. Drag to rotate, select a layer to read it, or trace a hypothetical bad supplier-bank change through the stack.</p>
-    <div id="stack3d-mount"></div>
-  </section>
   <section class="sec" aria-labelledby="tools-h">
     <h2 id="tools-h">Interactive tools</h2>
     <ol class="tools-index">${TOOLS.map((x, i) => `<li><a href="${x.href}" ${x.scroll ? `data-scroll="${x.scroll}"` : ""}><span class="ti-n">${pad(i + 1)}</span><strong>${esc(x.label)}</strong><span class="ti-d">${esc(x.d)}</span></a></li>`).join("")}</ol>
@@ -130,7 +140,7 @@ function home() {
       <div><dt>Lens</dt><dd>${esc(META.lens)}</dd></div>
       <div><dt>Excludes</dt><dd>${esc(META.excludes)}</dd></div>
     </dl>
-    <p>The worked examples are hypothetical. No interviews were conducted. ${SOURCES.length} source records back the factual claims; my own conclusions are marked <span class="judgment-tag">Judgment</span>.</p>
+    <p>The worked examples are hypothetical and the supplier is fictional. No interviews were conducted. ${SOURCES.length} source records back the factual claims; my own conclusions are marked <span class="judgment-tag">Judgment</span>.</p>
   </section>
   ${footer("")}`;
 }
@@ -271,7 +281,7 @@ function workflow() {
   <p class="iq"><span class="tag">The investor question</span>Which part of this decision would a customer pay someone else to own?</p>
   <section class="sec" aria-labelledby="ctl-h"><h2 id="ctl-h">Where each control helps</h2>
     <div class="table-wrap" role="region" aria-label="Controls compared" tabindex="0"><table class="data">
-      <thead><tr><th scope="col">Control</th><th scope="col">Case A: perfect extraction, no authority</th><th scope="col">Case B: authorized, wrong details</th></tr></thead>
+      <thead><tr><th scope="col">Control</th><th scope="col">Case A: correct account, missing approval</th><th scope="col">Case B: approved change, wrong account digit</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${t(r[1], p)}</td><td>${t(r[2], p)}</td></tr>`).join("")}</tbody></table></div>
   </section>
   <section class="sec" aria-labelledby="gen-h"><h2 id="gen-h">${esc(GENERALIZATION.title)}</h2>
@@ -305,7 +315,7 @@ function evaluation() {
 function money_() {
   const p = "money";
   return `
-  ${header("money", "Follow the money", "Who uses it, who pays, who can say no", esc(MONEY.intro))}
+  ${header("buyer", "Buyer and budget", "Who uses it, who pays, who can say no", esc(MONEY.intro))}
   <section class="sec"><h2>The leading security and evaluation opportunities</h2>
     <div class="table-wrap" role="region" aria-label="Buyer map" tabindex="0"><table class="data">
       <thead><tr><th scope="col"></th><th scope="col">Security: finance action gate</th><th scope="col">Evaluation: outcome-based finance evals</th></tr></thead>
@@ -316,7 +326,7 @@ function money_() {
     <div class="rules2">${MONEY.wtp.map((w, i) => `<div class="rule-block ${i ? "am" : ""}"><span class="tag ${i ? "am" : "cy"}">${esc(w.kind)}</span><p>${t(w.text, p)}</p></div>`).join("")}</div></section>
   <section class="sec"><h2>From ten customers to a hundred</h2>${prose(MONEY.first10, p)}</section>
   <section class="sec"><h2>Four parties, four roles</h2>${prose(LENS.money, p)}</section>
-  ${footer("money")}`;
+  ${footer("buyer")}`;
 }
 
 function model() {
@@ -390,7 +400,7 @@ function sources(param) {
   ${footer("sources")}`;
 }
 
-const RENDER = { "": home, memo, lens, layers, opportunities, workflow, evaluation, money: money_, model, durability, diligence, sources };
+const RENDER = { "": home, memo, lens, layers, opportunities, workflow, evaluation, buyer: money_, model, durability, diligence, sources };
 
 /* ---------- Router ---------- */
 
@@ -399,7 +409,8 @@ let firstRender = true;
 
 function route() {
   const raw = location.hash.replace(/^#\/?/, "");
-  const [pageId, param] = raw.split("/");
+  let [pageId, param] = raw.split("/");
+  if (ALIASES[pageId]) pageId = ALIASES[pageId];
   const known = Object.prototype.hasOwnProperty.call(RENDER, pageId || "");
   const id = known ? (pageId || "") : "";
   resetCiteCounter();
@@ -434,9 +445,9 @@ function route() {
 function mountTools(id) {
   const s3 = document.getElementById("stack3d-mount");
   if (s3) renderStack3D(s3, id || "home");
-  if (id === "") mountFig(document.getElementById("fig1"));
+  if (id === "") { mountFig(document.getElementById("fig1")); renderRecord(document.getElementById("record-mount")); }
   main.querySelectorAll("[data-scroll]").forEach((a) => a.addEventListener("click", (e) => {
-    e.preventDefault(); const el = document.getElementById(a.dataset.scroll); if (el) { el.scrollIntoView({ block: "start" }); el.querySelector("button")?.focus({ preventScroll: true }); }
+    e.preventDefault(); const el = document.getElementById(a.dataset.scroll); if (el) { el.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); el.focus({ preventScroll: true }); }
   }));
   if (id === "layers") {
     renderLandscape(document.getElementById("landscape-mount"));

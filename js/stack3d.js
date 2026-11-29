@@ -20,8 +20,8 @@ export function renderStack3D(root, page = "home") {
     <div class="s3d-toolbar" role="toolbar" aria-label="3D stack controls">
       <div class="s3d-group" role="group" aria-label="Trace an action">
         <span class="s3d-glabel">Trace an action:</span>
-        <button type="button" class="btn preset s3d-trace" data-trace="A" aria-pressed="${view.trace === "A"}">Case A: no authority</button>
-        <button type="button" class="btn preset s3d-trace" data-trace="B" aria-pressed="${view.trace === "B"}">Case B: wrong details</button>
+        <button type="button" class="btn preset s3d-trace" data-trace="A" aria-pressed="${view.trace === "A"}">Case A: missing approval</button>
+        <button type="button" class="btn preset s3d-trace" data-trace="B" aria-pressed="${view.trace === "B"}">Case B: wrong digit</button>
       </div>
       <div class="s3d-group" role="group" aria-label="View">
         <button type="button" class="btn btn-ghost s3d-rot" data-d="-20" aria-label="Rotate left">⟲</button>

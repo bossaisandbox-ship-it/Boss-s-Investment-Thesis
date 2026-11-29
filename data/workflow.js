@@ -25,7 +25,7 @@ export const STEPS = [
 
 export const CASES = {
   noAuthority: {
-    label: "Case A: perfect extraction, no authority",
+    label: "Case A: correct account, missing approval",
     summary: "An impostor emails from a compromised supplier mailbox, a pattern AFP respondents describe [[S08]]. The agent reads every digit correctly. Evaluation says 100%. The action should never execute.",
     stopper: "Runtime authorization at step 3 or the ERP block at step 6. Evaluation cannot stop it, because nothing was misread.",
     erpSolves: "Partly. SAP dual control blocks the automatic payment run until another user confirms [[S10]] [[S11]]. It does not stop a manual payment [[S11]] [[S12]], and it does not tell the approver that the request came from an untrusted channel.",
@@ -41,13 +41,13 @@ export const CASES = {
     }
   },
   wrongDetails: {
-    label: "Case B: authorized, but the details are wrong",
-    summary: "A real supplier really did change banks, and the request is verified. The agent transposes two digits from a scanned letter, or picks the superseded account from the email thread. Every authority check passes.",
+    label: "Case B: approved change, wrong account digit",
+    summary: "A real supplier really did change banks, and the request is verified. The agent misreads one digit of the account number on a scanned letter, or picks the superseded account from the email thread. Every authority check passes.",
     stopper: "Payee verification at step 4, if it matches ownership to the exact account. Runtime authorization does not help: the action is authorized.",
     erpSolves: "No. Dual control confirms that a second person approved the change; it does not check that the account number is the supplier's.",
     steps: {
       intake: { wrong: "Nothing. The request is genuine and arrives through a known channel.", control: "authz", owner: "AP manager", evidence: "Channel classified as trusted", canStop: false },
-      extract: { wrong: "Two digits transposed, or the older account selected from the thread.", control: "eval", owner: "AI or automation team", evidence: "Field-level accuracy on a golden set; deterministic format checks (IBAN check digits catch most single-character errors; US account numbers have no check digit)", canStop: false },
+      extract: { wrong: "One digit misread, or the older account selected from the thread.", control: "eval", owner: "AI or automation team", evidence: "Field-level accuracy on a golden set; deterministic format checks (IBAN check digits catch most single-character errors; US account numbers have no check digit)", canStop: false },
       propose: { wrong: "Policy allows the proposal because requester and channel are legitimate.", control: "authz", owner: "Finance systems owner", evidence: "Allow decision recorded, correctly", canStop: false },
       verify: { wrong: "A callback confirms 'yes, we changed banks' without reading back the full number. The wrong digits pass.", control: "verify", owner: "Vendor-master team", evidence: "Ownership match on the exact account; read-back on a known channel", canStop: true },
       approve: { wrong: "The approver confirms a change they are authorized to approve.", control: "erp", owner: "Approver", evidence: "Dual-control log shows a valid, wrong approval", canStop: false },
@@ -69,4 +69,36 @@ export const GENERALIZATION = {
     { control: "Post-action audit evidence", helps: "Shows who requested, approved and used the access.", stops: "No" }
   ],
   verdict: "The pattern generalizes: the same four controls apply and only the system at the enforcement point can stop execution. The startup opportunity does not. Here the enforcement point and the authoritative record (the directory, the role model) both sit inside the identity provider, and Okta, Microsoft and Palo Alto Networks now sell agent identity and privileged-access controls [[S27]] [[S25]] [[S29]]. Finance differs in two ways: the authoritative record for a bank account is outside the company, and a wrong action moves money that is hard to recover."
+};
+
+// The one fictional record used on the overview. Only the missing approval or the wrong digit animates.
+export const RECORD = {
+  supplier: "Halvorsen Freight Ltd. (fictional)",
+  request: "Change remittance bank account",
+  nextPayment: "$48,200 on the next payment run (illustrative)",
+  source: "306447",
+  cases: {
+    A: {
+      tab: "Correct account, missing approval",
+      channel: "Email, reply-to address changed",
+      extracted: "306447",
+      approval: null,
+      authority: { ok: false, text: "No authorized approver. The request came from an untrusted channel." },
+      correctness: { ok: true, text: "All 6 digits match the source document." },
+      kind: "A security problem",
+      lesson: "The action is correct but not authorized. A better model would not help, because nothing was misread.",
+      catches: "Runtime authorization (L4) holds the change as a draft until an approver confirms through a known channel. The ERP payment block (L0) is the backstop for automatic runs."
+    },
+    B: {
+      tab: "Approved change, wrong account digit",
+      channel: "Supplier portal, verified contact",
+      extracted: "306487",
+      approval: "Second approver, AP lead · callback to the number on file",
+      authority: { ok: true, text: "Approved by an authorized second approver after a callback." },
+      correctness: { ok: false, text: "Digit 5 reads 8; the source document says 4." },
+      kind: "An evaluation problem",
+      lesson: "The action is authorized but not correct. Authorization would not help, because the change really is approved.",
+      catches: "Payee verification against the exact account (L0) stops the payment. Outcome-based evaluation (L5) decides how much autonomy the agent keeps on scanned letters."
+    }
+  }
 };
