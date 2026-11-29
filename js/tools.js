@@ -32,14 +32,7 @@ function bindFields(root, prefix, specs, target, onChange) {
   });
 }
 
-function setFields(root, prefix, specs, values) {
-  specs.forEach((spec) => {
-    const el = root.querySelector(`#${prefix}-${spec.key}`);
-    if (el) { el.value = values[spec.key]; el.removeAttribute("aria-invalid"); }
-    const err = root.querySelector(`#${prefix}-${spec.key}-err`);
-    if (err) err.textContent = "";
-  });
-}
+const res = (k, v, cls = "") => `<div class="${cls}"><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
 
 /* ---------- Market-sizing calculator ---------- */
 
@@ -49,25 +42,25 @@ export function renderCalculator(root) {
   <div class="tool" id="calc">
     <div class="tool-head">
       <h3 id="calc-title">Market-sizing calculator: AP supplier-change beachhead, US</h3>
-      <div class="preset-row" role="group" aria-label="Scenario presets">
-        ${["bear", "base", "bull"].map((k) => `<button type="button" class="btn preset" data-preset="${k}" aria-pressed="${state.preset === k}">${PRESETS[k].label}</button>`).join("")}
-        <button type="button" class="btn btn-ghost" id="calc-reset">Reset to base</button>
-      </div>
+    </div>
+    <div class="preset-row" role="group" aria-label="Scenario presets">
+      ${["bear", "base", "bull"].map((k) => `<button type="button" class="btn preset" data-preset="${k}" aria-pressed="${state.preset === k}">${PRESETS[k].label}</button>`).join("")}
+      <button type="button" class="btn btn-text" id="calc-reset">Reset to base</button>
     </div>
     <p class="legend"><span class="basis basis-sourced">Sourced</span> input comes from a cited source. <span class="basis basis-assumed">Assumption</span> is mine and needs validation. Customer unit: one US enterprise with 500+ employees and a centralized AP function.</p>
     <div class="tool-grid">
       <form class="inputs" id="calc-form" aria-labelledby="calc-title" novalidate>
         ${SIZING_INPUTS.map((s) => field("sz", s, state.sizing[s.key], page)).join("")}
+        <details class="disclosure">
+          <summary>Venture return math: what ARR does one seed deal need?</summary>
+          <div class="inputs-compact" id="vc-form">
+            ${VENTURE_INPUTS.map((s) => field("vc", { ...s, basis: undefined }, state.venture[s.key], page)).join("")}
+          </div>
+          <div id="vc-out" aria-live="polite"></div>
+        </details>
       </form>
       <div class="outputs" aria-live="polite" id="calc-out"></div>
     </div>
-    <details class="disclosure">
-      <summary>Venture return math: what ARR does one seed deal need?</summary>
-      <form class="inputs inputs-compact" id="vc-form" novalidate>
-        ${VENTURE_INPUTS.map((s) => field("vc", s, state.venture[s.key], page)).join("")}
-      </form>
-      <div id="vc-out" aria-live="polite"></div>
-    </details>
   </div>`;
 
   const update = () => {
@@ -78,27 +71,27 @@ export function renderCalculator(root) {
     root.querySelector("#calc-out").innerHTML = `
       ${zero ? `<p class="notice">No adopting accounts with these inputs, so every result is zero. Raise accounts, fit or adoption above zero.</p>` : ""}
       <dl class="results">
-        <div><dt>Eligible accounts</dt><dd>${num(r.eligible)}</dd></div>
-        <div><dt>Adopting accounts by ${num(s.horizon)}</dt><dd>${num(r.adopters)}</dd></div>
-        <div><dt>Effective ACV with expansion</dt><dd>${money(r.effectiveAcv)}</dd></div>
-        <div class="hl"><dt>Total eligible annual spend</dt><dd>${money(r.totalSpend)}</dd></div>
-        <div class="hl2"><dt>Obtainable annual revenue (one startup)</dt><dd>${money(r.obtainableArr)}</dd></div>
-        <div><dt>Customers</dt><dd>${num(r.customers)}</dd></div>
-        <div><dt>Of which beachhead only</dt><dd>${money(r.beachheadOnlyArr)}</dd></div>
-        <div><dt>ARR one deal needs to return the fund</dt><dd>${money(v.arrNeeded)}</dd></div>
+        ${res("Eligible accounts", num(r.eligible))}
+        ${res(`Adopting accounts by ${num(s.horizon)}`, num(r.adopters))}
+        ${res("Effective ACV with expansion", money(r.effectiveAcv))}
+        ${res("Total eligible annual spend", money(r.totalSpend), "hl")}
+        ${res("Obtainable annual revenue (one startup)", money(r.obtainableArr), "hl2")}
+        ${res("Customers", num(r.customers))}
+        ${res("Of which beachhead only", money(r.beachheadOnlyArr))}
+        ${res("ARR one deal needs to return the fund", money(v.arrNeeded))}
       </dl>
       <div class="ratio" aria-label="Obtainable revenue as a share of required ARR">
-        <div class="ratio-bar"><span style="width:${Math.min(100, (r.obtainableArr / v.arrNeeded) * 100)}%"></span></div>
+        <div class="ratio-bar"><span style="width:${Math.min(100, (r.obtainableArr / v.arrNeeded) * 100 || 0)}%"></span></div>
         <p>${isFinite(v.arrNeeded) ? `Obtainable revenue is <strong>${pctStr(r.obtainableArr / v.arrNeeded)}</strong> of the ARR needed to return the fund.` : "Required ARR cannot be computed with these venture inputs."}</p>
       </div>
-      <h4>Formulas, with your numbers</h4>
+      <div><span class="tag">Formulas, with your numbers</span></div>
       <ol class="formulas">
-        <li>Eligible accounts = accounts × fit = ${num(s.accounts)} × ${s.fit}% = <strong>${num(r.eligible)}</strong></li>
-        <li>Adopting accounts = eligible × adoption = ${num(r.eligible)} × ${s.adoption}% = <strong>${num(r.adopters)}</strong></li>
-        <li>Expansion factor = 1 + workflows × uplift × (1 − overlap) = 1 + ${s.workflows} × ${s.uplift}% × (1 − ${s.overlap}%) = <strong>${r.expansionFactor.toFixed(2)}</strong></li>
-        <li>Effective ACV = ACV × expansion factor = ${money(s.acv, { full: true })} × ${r.expansionFactor.toFixed(2)} = <strong>${money(r.effectiveAcv)}</strong></li>
-        <li>Total eligible annual spend = adopting accounts × effective ACV = <strong>${money(r.totalSpend)}</strong></li>
-        <li>Obtainable revenue = total eligible spend × share = ${money(r.totalSpend)} × ${s.share}% = <strong>${money(r.obtainableArr)}</strong></li>
+        <li>Eligible accounts = accounts × fit = ${num(s.accounts)} × ${s.fit}% = ${num(r.eligible)}</li>
+        <li>Adopting accounts = eligible × adoption = ${num(r.eligible)} × ${s.adoption}% = ${num(r.adopters)}</li>
+        <li>Expansion factor = 1 + workflows × uplift × (1 − overlap) = 1 + ${s.workflows} × ${s.uplift}% × (1 − ${s.overlap}%) = ${r.expansionFactor.toFixed(2)}</li>
+        <li>Effective ACV = ACV × expansion factor = ${money(s.acv, { full: true })} × ${r.expansionFactor.toFixed(2)} = ${money(r.effectiveAcv)}</li>
+        <li>Total eligible annual spend = adopting accounts × effective ACV = ${money(r.totalSpend)}</li>
+        <li>Obtainable revenue = total eligible spend × share = ${money(r.totalSpend)} × ${s.share}% = ${money(r.obtainableArr)}</li>
       </ol>
       <p class="small">Adjacent workflows are counted only as ACV inside the same accounts, discounted for shared budget. No second market is added, so customers are never counted twice.</p>`;
     root.querySelector("#vc-out").innerHTML = `<p class="formula-line">Required ARR = fund × target ÷ (entry ownership × (1 − dilution)) ÷ exit multiple = ${money(state.venture.fund)} × ${state.venture.target} ÷ (${state.venture.entryOwn}% × (1 − ${state.venture.dilution}%)) ÷ ${state.venture.multiple}× = <strong>${money(v.arrNeeded)}</strong>. Ownership at exit: ${pctStr(v.exitOwn, 1)}; exit value needed: ${money(v.exitValueNeeded)}.</p>`;
@@ -122,28 +115,25 @@ export function scenarioTable() {
   const v = requiredArr(VENTURE_DEFAULTS);
   const rows = ["bear", "base", "bull"].map((k) => {
     const p = PRESETS[k]; const r = sizing(p);
-    return `<tr><th scope="row">${p.label}</th><td>${p.fit}%</td><td>${p.adoption}%</td><td>${money(p.acv)}</td><td>${p.workflows}</td><td>${p.share}%</td><td>${num(r.adopters)}</td><td>${money(r.totalSpend)}</td><td><strong>${money(r.obtainableArr)}</strong></td><td>${pctStr(r.obtainableArr / v.arrNeeded)}</td></tr>`;
+    return `<tr><th scope="row">${p.label}</th><td class="num">${p.fit}%</td><td class="num">${p.adoption}%</td><td class="num">${money(p.acv)}</td><td class="num">${p.workflows}</td><td class="num">${p.share}%</td><td class="num">${num(r.adopters)}</td><td class="num">${money(r.totalSpend)}</td><td class="num hl-cy">${money(r.obtainableArr)}</td><td class="num">${pctStr(r.obtainableArr / v.arrNeeded)}</td></tr>`;
   }).join("");
   return `<div class="table-wrap" role="region" aria-label="Scenario results" tabindex="0"><table class="data">
     <caption>Bear, base and bull at default venture inputs (required ARR ${money(v.arrNeeded)}). Accounts: 21,041 in all cases.</caption>
-    <thead><tr><th scope="col">Case</th><th scope="col">Fit</th><th scope="col">Adoption</th><th scope="col">ACV</th><th scope="col">Extra workflows</th><th scope="col">Share</th><th scope="col">Adopting accounts</th><th scope="col">Total eligible spend</th><th scope="col">Obtainable ARR</th><th scope="col">Share of required ARR</th></tr></thead>
+    <thead><tr><th scope="col">Case</th><th scope="col" class="num">Fit</th><th scope="col" class="num">Adoption</th><th scope="col" class="num">ACV</th><th scope="col" class="num">Extra workflows</th><th scope="col" class="num">Share</th><th scope="col" class="num">Adopting accounts</th><th scope="col" class="num">Total eligible spend</th><th scope="col" class="num">Obtainable ARR</th><th scope="col" class="num">Share of required ARR</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
 export function sensitivityTable() {
   const base = PRESETS.base; const b0 = sizing(base).obtainableArr;
   const keys = [["fit", "Fit"], ["adoption", "Adoption"], ["acv", "ACV"], ["share", "Share won"], ["uplift", "Uplift per workflow"], ["overlap", "Overlap discount"]];
-  const rows = keys.map(([k, label]) => {
-    const lo = sizing({ ...base, [k]: base[k] * 0.8 }).obtainableArr;
-    const hi = sizing({ ...base, [k]: Math.min(k === "acv" ? Infinity : 100, base[k] * 1.2) }).obtainableArr;
-    return `<tr><th scope="row">${label}</th><td>${money(lo)}</td><td>${money(b0)}</td><td>${money(hi)}</td><td>${pctStr((hi - lo) / b0)}</td></tr>`;
-  });
-  const wLo = sizing({ ...base, workflows: base.workflows - 1 }).obtainableArr;
-  const wHi = sizing({ ...base, workflows: base.workflows + 1 }).obtainableArr;
-  rows.push(`<tr><th scope="row">Extra workflows (±1)</th><td>${money(wLo)}</td><td>${money(b0)}</td><td>${money(wHi)}</td><td>${pctStr((wHi - wLo) / b0)}</td></tr>`);
-  return `<div class="table-wrap" role="region" aria-label="Sensitivity of base-case revenue" tabindex="0"><table class="data">
+  const row = (label, lo, hi) => `<tr><th scope="row">${label}</th><td class="num">${money(lo)}</td><td class="num">${money(b0)}</td><td class="num">${money(hi)}</td><td class="num">${pctStr((hi - lo) / b0)}</td></tr>`;
+  const rows = keys.map(([k, label]) => row(label,
+    sizing({ ...base, [k]: base[k] * 0.8 }).obtainableArr,
+    sizing({ ...base, [k]: Math.min(k === "acv" ? Infinity : 100, base[k] * 1.2) }).obtainableArr));
+  rows.push(row("Extra workflows (±1)", sizing({ ...base, workflows: base.workflows - 1 }).obtainableArr, sizing({ ...base, workflows: base.workflows + 1 }).obtainableArr));
+  return `<div class="table-wrap" role="region" aria-label="Sensitivity of base-case revenue" tabindex="0"><table class="data compact">
     <caption>Base-case obtainable ARR when one input moves 20% down or up (others held at base).</caption>
-    <thead><tr><th scope="col">Input</th><th scope="col">−20%</th><th scope="col">Base</th><th scope="col">+20%</th><th scope="col">Swing ÷ base</th></tr></thead>
+    <thead><tr><th scope="col">Input</th><th scope="col" class="num">−20%</th><th scope="col" class="num">Base</th><th scope="col" class="num">+20%</th><th scope="col" class="num">Swing ÷ base</th></tr></thead>
     <tbody>${rows.join("")}</tbody></table></div>`;
 }
 
@@ -153,10 +143,10 @@ export function renderStress(root) {
   root.innerHTML = `
   <div class="tool" id="stress">
     <div class="tool-head"><h3 id="stress-title">Thesis stress test</h3>
-      <button type="button" class="btn btn-ghost" id="stress-reset">Reset</button></div>
-    <p class="small">The levers act on the base and bull presets above. The call comes from four written rules, shown below; there is no confidence score.</p>
+      <button type="button" class="btn" id="stress-reset">Reset</button></div>
     <div class="tool-grid">
       <form class="inputs" id="stress-form" aria-labelledby="stress-title" novalidate>
+        <p class="small">The levers act on the base and bull presets above. The call comes from four written rules, shown beside; there is no confidence score.</p>
         ${STRESS_INPUTS.map((s) => `
           <div class="field">
             <label for="st-${s.key}"><span class="field-label">${esc(s.label)}</span></label>
@@ -181,15 +171,15 @@ export function renderStress(root) {
     root.querySelector("#stress-out").innerHTML = `
       <div class="verdict">${callBadge(d.call)}<p>Rule <strong>${d.rule}</strong> decides.</p></div>
       <dl class="results">
-        <div><dt>Base obtainable ARR</dt><dd>${money(b.obtainableArr)}</dd></div>
-        <div><dt>Bull obtainable ARR</dt><dd>${money(u.obtainableArr)}</dd></div>
-        <div><dt>Required ARR (default venture math)</dt><dd>${money(req)}</dd></div>
-        <div><dt>Base ÷ required</dt><dd>${pctStr(d.baseRatio)}</dd></div>
-        <div><dt>Bull ÷ required</dt><dd>${pctStr(d.bullRatio)}</dd></div>
-        <div><dt>Effective base adoption</dt><dd>${baseS.adoption.toFixed(1)}%</dd></div>
+        ${res("Base obtainable ARR", money(b.obtainableArr))}
+        ${res("Bull obtainable ARR", money(u.obtainableArr))}
+        ${res("Required ARR (default venture math)", money(req))}
+        ${res("Base ÷ required", pctStr(d.baseRatio))}
+        ${res("Bull ÷ required", pctStr(d.bullRatio))}
+        ${res("Effective base adoption", baseS.adoption.toFixed(1) + "%")}
       </dl>
-      <h4>Decision rules, in order</h4>
-      <ol class="rules">${DECISION_RULES.map((r) => `<li class="${r.id === d.rule ? "fired" : ""}"><strong>${r.id}.</strong> ${esc(r.text)}${r.id === d.rule ? ` <span class="fired-tag">fires</span>` : ""}</li>`).join("")}</ol>
+      <div><span class="tag">Decision rules, in order</span></div>
+      <ol class="rules">${DECISION_RULES.map((r) => `<li class="${r.id === d.rule ? "fired" : ""}"><strong>${r.id}.</strong> ${esc(r.text)}${r.id === d.rule ? ` <span class="fired-tag">← fires</span>` : ""}</li>`).join("")}</ol>
       <p class="small">Bundling removes adopting accounts (adoption × (1 − bundling)). Price scales beachhead and expansion ACV together. Adoption is capped at 100%.</p>`;
   };
 
@@ -213,14 +203,15 @@ export function renderStress(root) {
 export function renderBottleneck(root, page = "model") {
   const B = BOTTLENECK_INPUTS;
   const core = B.slice(0, 5); const econ = B.slice(5);
+  const kicker = page === "workflow" ? "Shared with the market model · per week" : "Shared with the workflow page · per week";
   root.innerHTML = `
   <div class="tool" id="bn-${page}">
-    <div class="tool-head"><h3 id="bn-title-${page}">Where does the bottleneck move?</h3>
-      <div class="preset-row" role="group" aria-label="Volume scenario">
-        <button type="button" class="btn preset bn-scale" data-scale="1" aria-pressed="${state.scale === 1}">Today's volume</button>
-        <button type="button" class="btn preset bn-scale" data-scale="10" aria-pressed="${state.scale === 10}">10× volume (thought experiment)</button>
-        <button type="button" class="btn btn-ghost bn-reset">Reset</button>
-      </div></div>
+    <div class="tool-head"><div><span class="tag">${kicker}</span><h3 id="bn-title-${page}">Where does the bottleneck move?</h3></div></div>
+    <div class="preset-row" role="group" aria-label="Volume scenario">
+      <button type="button" class="btn preset bn-scale" data-scale="1" aria-pressed="${state.scale === 1}">Today's volume</button>
+      <button type="button" class="btn preset bn-scale" data-scale="10" aria-pressed="${state.scale === 10}">10× volume (thought experiment)</button>
+      <button type="button" class="btn btn-text bn-reset">Reset assumptions</button>
+    </div>
     <p class="small">All inputs are per week. Defaults are illustrative, not measured. The 10× button multiplies request volume only; reviewer hours stay fixed.</p>
     <div class="tool-grid">
       <form class="inputs" aria-labelledby="bn-title-${page}" novalidate>
@@ -236,25 +227,28 @@ export function renderBottleneck(root, page = "model") {
   const update = () => {
     const b = state.bottleneck; const r = bottleneck(b, state.scale);
     const reading = bottleneckReading(r, b);
-    const max = Math.max(r.hoursRequired, b.reviewerHours, 1);
-    const bar = (v, cls, label) => `<div class="hbar"><span class="hbar-label">${label}</span><span class="hbar-track"><span class="hbar-fill ${cls}" style="width:${(v / max) * 100}%"></span><span class="hbar-cap" style="left:${(b.reviewerHours / max) * 100}%" aria-hidden="true"></span></span><span class="hbar-val">${num(v, 1)} h</span></div>`;
+    const max = Math.max(r.hoursRequired, b.reviewerHours, 1) * 1.08;
+    const P = (x) => `${Math.max(0, Math.min(100, (x / max) * 100))}%`;
+    const bar = (v, label) => `<div class="bar"><div class="bar-head"><span>${label}</span><span class="v">${num(v, 1)} h</span></div>
+      <div class="bar-track"><span class="bar-in" style="width:${P(Math.min(v, b.reviewerHours))}"></span><span class="bar-over" style="left:${P(Math.min(v, b.reviewerHours))};width:${P(Math.max(0, v - b.reviewerHours))}"></span><span class="bar-cap" style="left:${P(b.reviewerHours)}" aria-hidden="true"></span></div></div>`;
     const catchErr = b.catchAfter < b.catchBefore ? `<p class="notice">The new control's catch rate is below the current one; avoided losses are set to zero.</p>` : "";
+    const tone = reading.tone === "strong" ? "reading-strong" : reading.tone === "weak" ? "reading-weak" : "";
     root.querySelector(`#bn-out-${page}`).innerHTML = `
-      <div class="bars" role="img" aria-label="Review hours required before and after software, against reviewer capacity of ${num(b.reviewerHours)} hours per week">
-        ${bar(r.hoursRequired, "fill-before", "Review hours needed")}
-        ${bar(r.hoursAfter, "fill-after", "After software")}
-        <p class="cap-legend"><span class="cap-swatch" aria-hidden="true"></span> Reviewer capacity: ${num(b.reviewerHours)} h per week</p>
+      <div class="bars" role="img" aria-label="Review hours required ${num(r.hoursRequired, 1)} before and ${num(r.hoursAfter, 1)} after software, against reviewer capacity of ${num(b.reviewerHours)} hours per week">
+        ${bar(r.hoursRequired, "Review hours needed")}
+        ${bar(r.hoursAfter, "After software")}
+        <div class="bar-key"><span><i></i>Within capacity</span><span><i class="am"></i>Above capacity</span><span><i class="cap"></i>Reviewer capacity: ${num(b.reviewerHours)} h per week</span></div>
       </div>
       <dl class="results">
-        <div><dt>Requests per week</dt><dd>${num(r.volume)}</dd></div>
-        <div><dt>Exceptions per week</dt><dd>${num(r.exceptions, 1)}</dd></div>
-        <div class="hl"><dt>Human review hours required</dt><dd>${num(r.hoursRequired, 1)}</dd></div>
-        <div><dt>Hours above capacity</dt><dd>${num(r.hoursOver, 1)}</dd></div>
-        <div><dt>Hours required after software</dt><dd>${num(r.hoursAfter, 1)}</dd></div>
-        <div class="hl2"><dt>Remaining capacity after software</dt><dd>${r.remainingCapacity >= 0 ? num(r.remainingCapacity, 1) + " h spare" : num(-r.remainingCapacity, 1) + " h short"}</dd></div>
+        ${res("Requests per week", num(r.volume))}
+        ${res("Exceptions per week", num(r.exceptions, 1))}
+        ${res("Human review hours required", num(r.hoursRequired, 1))}
+        ${res("Hours above capacity", `<span class="${r.hoursOver > 0 ? "v-am" : ""}">${num(r.hoursOver, 1)}</span>`)}
+        ${res("Hours required after software", num(r.hoursAfter, 1))}
+        ${res("Remaining capacity after software", r.remainingCapacity >= 0 ? `<span class="v-cy">${num(r.remainingCapacity, 1)} h spare</span>` : `<span class="v-am">${num(-r.remainingCapacity, 1)} h short</span>`)}
       </dl>
-      <p class="reading reading-${reading.tone}"><strong>Investment implication.</strong> ${esc(reading.text)}</p>
-      <h4>Arithmetic</h4>
+      <div class="reading ${tone}"><span class="tag">Investment implication</span><p>${esc(reading.text)}</p></div>
+      <div><span class="tag">Arithmetic</span></div>
       <ol class="formulas">
         <li>Exceptions = ${num(r.volume)} requests × ${b.exceptionRate}% = ${num(r.exceptions, 1)} per week</li>
         <li>Review hours = ${num(r.exceptions, 1)} × ${b.minutes} min ÷ 60 = ${num(r.hoursRequired, 1)} h per week</li>
@@ -263,16 +257,14 @@ export function renderBottleneck(root, page = "model") {
       </ol>
       <h4>Kept apart on purpose: labor versus avoided losses (per year)</h4>
       ${catchErr}
-      <dl class="results two">
-        <div><dt>Labor value of hours removed</dt><dd>${money(r.laborSavingsYear)}</dd></div>
-        <div><dt>Of which cash savings on the current team</dt><dd>${money(r.cashLaborSavingsYear)}</dd></div>
-        <div class="hl"><dt>Avoided losses</dt><dd>${money(r.avoidedLossYear)}</dd></div>
-        <div><dt>Extra attempts stopped</dt><dd>${num(r.extraCaught, 1)} of ${num(r.attemptsYear, 0)}</dd></div>
-      </dl>
-      <ol class="formulas">
-        <li>Labor value = ${num(r.hoursSaved, 1)} h × 52 × ${money(b.loadedRate, { full: true })} = ${money(r.laborSavingsYear)}. When reviewers are over capacity, removed hours avoid hiring or delay rather than cutting today's payroll, so cash savings can be zero.</li>
-        <li>Avoided losses = ${num(r.attemptsYear, 0)} attempts × (${b.catchAfter}% − ${b.catchBefore}%) × ${money(b.avgLoss)} × (1 − ${b.recovery}% recovered) = ${money(r.avoidedLossYear)}</li>
-      </ol>`;
+      <div class="econ">
+        <div><span class="tag">Labor value of hours removed</span><span class="big">${money(r.laborSavingsYear)}</span>
+          <p>Of which cash savings on the current team: <strong>${money(r.cashLaborSavingsYear)}</strong></p>
+          <p class="formula-line">Labor value = ${num(r.hoursSaved, 1)} h × 52 × ${money(b.loadedRate, { full: true })} = ${money(r.laborSavingsYear)}. When reviewers are over capacity, removed hours avoid hiring or delay rather than cutting today's payroll, so cash savings can be zero.</p></div>
+        <div class="am"><span class="tag am">Avoided losses</span><span class="big">${money(r.avoidedLossYear)}</span>
+          <p>Extra attempts stopped: <strong>${num(r.extraCaught, 1)} of ${num(r.attemptsYear, 0)}</strong></p>
+          <p class="formula-line">Avoided losses = ${num(r.attemptsYear, 0)} attempts × (${b.catchAfter}% − ${b.catchBefore}%) × ${money(b.avgLoss)} × (1 − ${b.recovery}% recovered) = ${money(r.avoidedLossYear)}</p></div>
+      </div>`;
   };
 
   bindFields(root, `bn${page}`, B, state.bottleneck, update);
@@ -292,14 +284,15 @@ export function renderBottleneck(root, page = "model") {
 export function evalExampleHtml() {
   const e = evalExample();
   return `
-  <div class="example">
-    <h3>A small numerical example (illustrative)</h3>
+  <div class="sec">
+    <h2>A small numerical example (illustrative)</h2>
     <p>An AP agent extracts bank details for <strong>10,000</strong> supplier changes a year at <strong>99.5%</strong> accuracy.</p>
-    <ul>
-      <li>That is <strong>${num(e.errors)}</strong> wrong bank accounts a year.</li>
-      <li>At an illustrative $50K average payment and 60% never recovered, the errors cost <strong>${money(e.errorCost)}</strong>.</li>
-      <li>The labor the agent saves (20 minutes per change at $65 an hour) is worth <strong>${money(e.laborValue)}</strong>.</li>
-    </ul>
+    <div class="ex-stats">
+      <div><span class="big am">${num(e.errors)}</span><p>wrong bank accounts a year</p></div>
+      <div><span class="big am">${money(e.errorCost)}</span><p>cost of errors at a $50K average payment, 60% never recovered (illustrative)</p></div>
+      <div><span class="big cy">${money(e.laborValue)}</span><p>labor saved: 20 minutes per change at $65 an hour</p></div>
+      <div><span class="big">${pctStr(e.precision)}</span><p>of fraud flags that are real at a 0.5% base rate</p></div>
+    </div>
     <p>The agent saves about ${money(e.laborValue)} and loses about ${money(e.errorCost)}. High average accuracy can still be commercially unacceptable, because the cost of one error is far larger than the value of one success.</p>
     <p><strong>Compounding steps.</strong> If each of 5 steps is 99% reliable, the whole action is right ${pctStr(e.endToEnd, 1)} of the time.</p>
     <p><strong>Rare failures.</strong> If 0.5% of requests are fraud (${num(e.positives)} a year) and a detector catches 99% of them with 98% specificity, it raises ${num(e.truePos, 1)} true alarms and ${num(e.falsePos)} false ones. Only ${pctStr(e.precision)} of flags are real, so reviewers learn to ignore them unless each flag carries evidence.</p>

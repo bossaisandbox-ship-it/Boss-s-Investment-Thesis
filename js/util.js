@@ -47,11 +47,14 @@ export function pctStr(x, d = 0) {
 }
 
 export function callClass(call) {
-  return { "Actively source": "call-source", "Monitor": "call-monitor", "Pass": "call-pass", "Context": "call-context" }[call] || "";
+  return { "Actively source": "b-source", "Monitor": "b-monitor", "Pass": "b-pass", "Context": "b-context" }[call] || "b-context";
 }
 
+const CALL_MARK = { "Actively source": "●", "Monitor": "◐", "Pass": "○", "Context": "" };
+
 export function callBadge(call) {
-  return `<span class="call ${callClass(call)}">${esc(call)}</span>`;
+  const m = CALL_MARK[call] ?? "";
+  return `<span class="badge ${callClass(call)}">${m ? `<span aria-hidden="true">${m}</span> ` : ""}${esc(call)}</span>`;
 }
 
 // Validates a number input against min/max. Returns {ok, value, msg}.
@@ -77,7 +80,7 @@ export function basisBadge(spec) {
 export function field(prefix, spec, value, page) {
   const id = `${prefix}-${spec.key}`;
   return `<div class="field ${spec.basis === "sourced" ? "is-sourced" : "is-assumed"}">
-    <label for="${id}"><span class="field-label">${esc(spec.label)}</span> ${spec.basis ? basisBadge(spec) : ""}</label>
+    <label for="${id}"><span class="field-label">${esc(spec.label)}</span>${spec.basis ? basisBadge(spec) : ""}</label>
     <div class="field-input"><input id="${id}" name="${spec.key}" type="number" inputmode="decimal" step="${spec.step ?? "any"}" min="${spec.min ?? ""}" max="${spec.max ?? ""}" value="${value}" aria-describedby="${id}-unit ${id}-note ${id}-err"><span class="unit" id="${id}-unit">${esc(spec.unit)}</span></div>
     <p class="field-note" id="${id}-note">${t(spec.note || "", page)}</p>
     <p class="field-err" id="${id}-err" role="alert"></p>

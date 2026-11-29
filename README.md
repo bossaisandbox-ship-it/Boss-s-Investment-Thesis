@@ -2,7 +2,7 @@
 
 An investment thesis on AI security and AI evaluation for a seed or Series A investment committee, published as a static website. Author: Aitthisak “Boss” Promthanaphat. Research cutoff: November 28, 2026.
 
-The site is plain HTML, CSS and vanilla JavaScript modules. It has no build step, no backend, no API keys, no login, no analytics, and no external fonts or scripts.
+The site is plain HTML, CSS and vanilla JavaScript modules. It has no build step, no backend, no API keys, no login, no analytics, and no external scripts. Fonts (Schibsted Grotesk and IBM Plex Mono, both under the SIL Open Font License) are bundled in `fonts/`, so nothing loads from a third-party server.
 
 ## Pages
 
@@ -10,7 +10,7 @@ All navigation is hash-based (`#/memo`, `#/layers`, `#/sources/S07`), so links w
 
 | Route | Content |
 |---|---|
-| `#/` | Overview: abundance, scarcity, who captures value, strongest evidence, largest unresolved assumption, interactive 3D stack with action trace, the call, index of interactive tools |
+| `#/` | Overview: headline, animated Fig. 1 review-gate illustration, abundance and scarcity, who captures value, strongest evidence, largest unresolved assumption, the call, interactive 3D stack with action trace, index of interactive tools |
 | `#/memo` | One-page IC memo (prints to one page plus a reference page) |
 | `#/lens` | Abundance and scarcity: four candidate scarcities tested |
 | `#/layers` | Eight-layer tech stack, who holds each layer, filterable landscape |
@@ -36,8 +36,10 @@ All navigation is hash-based (`#/memo`, `#/layers`, `#/sources/S07`), so links w
 | `data/model.js` | Calculator inputs, presets, venture math, stress levers, decision rules, bottleneck defaults |
 | `js/math.js` | Pure calculation functions (no DOM) |
 | `js/app.js`, `js/tools.js`, `js/explorers.js`, `js/util.js` | Router, page rendering and interactive tools |
+| `js/fig1.js` | Fig. 1 animation on the overview (seeded, so every replay is identical; static under reduced motion) |
 | `js/stack3d.js` | 3D stack built with CSS 3D transforms (no libraries): drag or button rotation, layer selection, action trace |
-| `css/site.css` | Styles, including the print layout for the memo |
+| `css/site.css` | Dark editorial design (palette, type, layout), including the print layout that puts the memo on white paper |
+| `fonts/` | Self-hosted Latin and Latin Extended subsets of Schibsted Grotesk and IBM Plex Mono (SIL Open Font License) |
 
 ## Preview locally
 
