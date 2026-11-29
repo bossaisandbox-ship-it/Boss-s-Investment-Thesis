@@ -1,5 +1,6 @@
 // Motion: scroll reveals, cursor tilt with a spotlight, and the isometric layer illustrations.
-// Everything here is decoration. With reduced motion, or on touch screens, content shows at once and nothing tilts.
+// Everything here is decoration. With reduced motion, things fade instead of moving and cards light up instead of tilting.
+// On touch screens there is no tilt. In print everything shows at once.
 
 const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -16,7 +17,7 @@ let io = null;
 
 export function animate(root) {
   if (io) io.disconnect();
-  if (reduce() || !("IntersectionObserver" in window)) return;
+  if (!("IntersectionObserver" in window)) return;
   const items = new Set(root.querySelectorAll(REVEAL));
   STAGGER.forEach((sel) => root.querySelectorAll(sel).forEach((g) => {
     [...g.children].forEach((c, i) => { c.style.setProperty("--i", Math.min(i, 8)); items.add(c); });
@@ -38,11 +39,11 @@ const TILT = ".tiles > div, .ct, .co, .opp, .cover .fig, .tx-doc, .tools-index a
 
 // Delegated at the document so cards that redraw (landscape filters, the two-case record) keep the effect.
 let current = null, raf = 0, bound = false;
-const maxFor = (el) => el.matches(".opp, .tx-doc, .co") ? 2 : 4;
+const maxFor = (el) => reduce() ? 0 : el.matches(".opp, .tx-doc, .co") ? 2 : 4;
 const settle = (el) => { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); };
 
 export function tilt() {
-  if (bound || reduce() || !finePointer()) return;
+  if (bound || !finePointer()) return;
   bound = true;
   document.addEventListener("pointermove", (e) => {
     const el = e.target.closest?.(TILT) || null;

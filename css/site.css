@@ -754,13 +754,23 @@ table.data tr.total th, table.data tr.total td { color: var(--iv); font-weight: 
 }
 @media (max-width: 759px) { .layer-art { width: 160px; align-self: flex-start; } }
 
+/* Reduced motion: fade instead of move, light up instead of tilt. Nothing slides, scales or loops. */
 @media (prefers-reduced-motion: reduce) {
-  .rv { opacity: 1 !important; translate: none !important; }
-  .cover .display .w, .stake.grow .stake-bar, .stake.grow .stake-marker { animation: none !important; }
-  .cover .display em .w { color: var(--am); background: none; }
-  .tilt, .layer-art .sl, .cta, .cta::before { transition: none !important; transform: none !important; }
+  .rv { translate: none !important; }
+  .rv.in { transition: opacity .6s ease; transition-delay: calc(var(--i, 0) * 60ms); }
+  .cover .display .w { animation: wordfade .7s ease both; animation-delay: calc(80ms + var(--i) * 50ms); }
+  .cover .display em .w { color: var(--am); background: none; animation: wordfade .7s ease both; animation-delay: calc(80ms + var(--i) * 50ms); }
+  .stake.grow .stake-bar { animation: fadein .8s ease both; } .stake.grow .stake-marker { animation: fadein .6s ease .5s both; }
+  .tilt, .tilt:hover { transform: none !important; }
+  .tools-index a:hover .ti-n, .cta:hover, .cta:hover span[aria-hidden], .site-nav a:hover { transform: none; padding-left: 0; }
+  .cta::before { display: none; }
+  .tools-index a strong::after { transform: none; }
+  .opp:hover .layer-art .sl, .opp:hover .layer-art .sl.hot { transform: translateY(calc(var(--d) * -1px)); }
+  .opp:hover .layer-art .sl.hot { filter: drop-shadow(0 0 16px var(--tone)); }
   .layer-art .scan { display: none; }
 }
+@keyframes wordfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 @media print {
   .rv { opacity: 1 !important; translate: none !important; }
   .tilt { transform: none !important; box-shadow: none !important; }
