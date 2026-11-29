@@ -10,6 +10,7 @@ import { renderWorkflow, renderLandscape, overlapMatrix } from "./explorers.js";
 import { renderStack3D, stop as stopStack } from "./stack3d.js";
 import { mountFig, stopFig } from "./fig1.js";
 import { renderRecord } from "./record.js";
+import { animate, tilt, layerArt } from "./motion.js";
 
 const TOOLS = [
   { href: "#/", scroll: "tx", label: "One record, two cases", d: "Missing approval versus wrong digit: the difference between security and evaluation in two clicks." },
@@ -86,7 +87,10 @@ const prose = (html, p) => `<div class="prose">${t(html.startsWith("<") ? html :
 
 function home() {
   const p = "";
-  const headline = esc(HOME.headline).replace(/scarce input\.$/, "<em>scarce input.</em>");
+  // Each word rises in turn; the last two are the amber emphasis.
+  const words = HOME.headline.split(" ");
+  const w = (x, i) => `<span class="w" style="--i:${i}">${esc(x)}</span>`;
+  const headline = words.slice(0, -2).map(w).join(" ") + ` <em>${words.slice(-2).map((x, j) => w(x, words.length - 2 + j)).join(" ")}</em>`;
   return `
   <section class="cover" aria-labelledby="ph">
     <div class="cover-text">
@@ -247,7 +251,8 @@ function opportunities() {
   </nav>
   <div class="opp-list">
   ${LAYERS.map((l) => `
-  <section class="opp ${l.call === "Actively source" ? "is-target" : ""}" id="opp-${l.id}" tabindex="-1" aria-labelledby="oh-${l.id}">
+  <section class="opp has-art ${l.call === "Actively source" ? "is-target" : ""}" id="opp-${l.id}" tabindex="-1" aria-labelledby="oh-${l.id}">
+    ${layerArt(LAYERS.indexOf(l), l.call, `${l.id} of the stack`)}
     <div class="opp-head"><h2 id="oh-${l.id}"><span class="opp-id">${l.id}</span>${esc(l.name)}</h2>${callBadge(l.call)}</div>
     <p class="opp-thesis judgment">${t(l.opportunity.thesis, p)}</p>
     ${l.callNote ? `<p class="small">${esc(l.callNote)}</p>` : ""}
@@ -421,6 +426,7 @@ function route() {
   document.title = `${meta.title} · When AI Can Act: The Finance Action Gate`;
   document.body.dataset.page = id || "home";
   mountTools(id, param);
+  animate(main); tilt();
   closeMenu();
   // Focus management: land on the target if there is one, otherwise the heading.
   const pending = sessionScroll; sessionScroll = null;
